@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucky Draw Spinner</title>
+    <!-- Tailwind CSS for modern utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Inter & Poppins) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti CDN for winning explosion effects -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+        }
+        .heading-font {
+            font-family: 'Poppins', sans-serif;
+        }
+        /* Lock interactions while spinning */
+        .spinning {
+            pointer-events: none;
+        }
+        /* Custom subtle scrollbar for session logs */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.3);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.5);
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col justify-between overflow-x-hidden selection:bg-indigo-500 selection:text-white">
+
+    <!-- Top Header Navigation Bar -->
+    <header class="w-full border-b border-slate-800/60 bg-slate-900/40 backdrop-blur-md sticky top-0 z-30 px-6 py-4">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-tr from-indigo-500 to-violet-500 p-2.5 rounded-xl text-white shadow-lg">
+                    <i class="fa-solid fa-circle-notch fa-spin text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="heading-font text-lg font-bold tracking-tight bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-transparent">
+                        Lucky Draw 2D
+                    </h1>
+                    <p class="text-[10px] text-indigo-400 font-semibold uppercase tracking-wider">Flat Design Spinner</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button id="mute-btn" class="text-slate-400 hover:text-white bg-slate-800/40 hover:bg-slate-800/80 p-2.5 rounded-lg transition-all duration-200 border border-slate-700/30" title="Toggle Sound">
+                    <i class="fa-solid fa-volume-high text-sm w-4 text-center" id="mute-icon"></i>
+                </button>
+                <button id="info-btn" class="text-slate-400 hover:text-white bg-slate-800/40 hover:bg-slate-800/80 p-2.5 rounded-lg transition-all duration-200 border border-slate-700/30" title="Information">
+                    <i class="fa-solid fa-circle-info text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow flex items-center justify-center py-8 px-4 sm:px-6">
+        <div class="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            
+            <!-- Left Panel: Configurations & Management -->
+            <div class="lg:col-span-4 space-y-6 order-2 lg:order-1">
+                <!-- Prize Customizer Card -->
+                <div class="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6 shadow-xl backdrop-blur-md relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="heading-font text-md font-semibold text-slate-200 flex items-center gap-2">
+                            <i class="fa-solid fa-pen-to-square text-indigo-400 text-sm"></i> Edit 4 Prizes
+                        </h2>
+                        <span class="text-xs bg-indigo-500/10 text-indigo-300 font-medium px-2 py-0.5 rounded-full border border-indigo-500/20">Live Sync</span>
+                    </div>
+
+                    <p class="text-xs text-slate-400 mb-4 leading-relaxed">Customize the text for each of the four wheel slices below. Your modifications apply instantly.</p>
+
+                    <!-- Input List -->
+                    <div class="space-y-3.5" id="prize-inputs-container">
+                        <!-- Sector 1 -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center">
+                                <label class="text-[11px] font-semibold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-rose-500"></span> Slice A
+                                </label>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500 text-xs">🎁</span>
+                                <input type="text" id="prize-0" value="Grand Prize 🎉" class="prize-input w-full pl-9 pr-4 py-2 bg-slate-950/80 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl text-sm font-medium focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all text-white">
+                            </div>
+                        </div>
+
+                        <!-- Sector 2 -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center">
+                                <label class="text-[11px] font-semibold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-indigo-500"></span> Slice B
+                                </label>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500 text-xs">☕</span>
+                                <input type="text" id="prize-1" value="Free Coffee ☕" class="prize-input w-full pl-9 pr-4 py-2 bg-slate-950/80 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl text-sm font-medium focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all text-white">
+                            </div>
+                        </div>
+
+                        <!-- Sector 3 -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center">
+                                <label class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Slice C
+                                </label>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500 text-xs">💵</span>
+                                <input type="text" id="prize-2" value="$10 Voucher 💵" class="prize-input w-full pl-9 pr-4 py-2 bg-slate-950/80 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl text-sm font-medium focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all text-white">
+                            </div>
+                        </div>
+
+                        <!-- Sector 4 -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center">
+                                <label class="text-[11px] font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-amber-500"></span> Slice D
+                                </label>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500 text-xs">🍀</span>
+                                <input type="text" id="prize-3" value="Try Again! 🍀" class="prize-input w-full pl-9 pr-4 py-2 bg-slate-950/80 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl text-sm font-medium focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all text-white">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reset Options -->
+                <button id="reset-defaults-btn" class="w-full py-2.5 px-4 bg-slate-800/40 hover:bg-slate-800/80 border border-slate-700/50 hover:border-slate-600 rounded-xl text-xs font-semibold tracking-wider text-slate-300 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-rotate-left text-xs"></i> Reset to Defaults
+                </button>
+            </div>
+
+            <!-- Middle Panel: The Spinner Wheel itself -->
+            <div class="lg:col-span-5 flex flex-col items-center justify-center order-1 lg:order-2">
+                <div class="relative flex flex-col items-center">
+                    
+                    <!-- Decorative subtle radial backglow behind the flat wheel -->
+                    <div class="absolute inset-0 m-auto w-72 h-72 sm:w-[350px] sm:h-[350px] rounded-full bg-gradient-to-tr from-indigo-500/10 to-emerald-500/10 blur-xl"></div>
+                    
+                    <!-- The Spinner Housing -->
+                    <div class="relative z-10 bg-slate-900 border-4 border-slate-800 rounded-full p-2.5 shadow-2xl transition-all duration-300">
+                        
+                        <!-- Top Pointer Indicator (pointing straight down) -->
+                        <div class="absolute -top-3.5 left-1/2 transform -translate-x-1/2 z-20 flex flex-col items-center">
+                            <!-- Flat Pointer Needle with Dynamic Color transition -->
+                            <div id="pointer-needle" class="w-8 h-8 bg-rose-500 rounded-t-full rounded-b-sm shadow-md transition-colors duration-100" style="clip-path: polygon(50% 100%, 0% 0%, 100% 0%);"></div>
+                            <!-- Small flat aesthetic silver axle cap pin -->
+                            <div class="w-3.5 h-3.5 bg-slate-300 rounded-full border border-white/60 shadow -mt-1.5"></div>
+                        </div>
+
+                        <!-- Canvas element for 2D flat drawing & rotating -->
+                        <canvas id="wheel-canvas" class="rounded-full cursor-pointer touch-none block" width="360" height="360"></canvas>
+
+                        <!-- Centered Flat Hub (Non-rotating overlay) -->
+                        <div class="absolute inset-0 m-auto w-12 h-12 rounded-full bg-slate-950 border-[3px] border-slate-800 flex items-center justify-center shadow-md z-20 pointer-events-none">
+                            <div class="w-6 h-6 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center">
+                                <div class="w-2.5 h-2.5 bg-indigo-400 rounded-full"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action spin buttons below wheel -->
+                    <div class="mt-8 w-full max-w-xs z-10">
+                        <button id="spin-btn" class="w-full py-4 px-6 bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-600 hover:from-indigo-500 hover:to-indigo-500 rounded-2xl font-bold text-base text-white tracking-wider shadow-lg active:scale-95 transition-all duration-150 border-t border-white/10 flex items-center justify-center gap-3">
+                            <i class="fa-solid fa-play text-sm"></i> SPIN THE WHEEL
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Session Stat Trackers -->
+            <div class="lg:col-span-3 space-y-6 order-3">
+                <!-- Statistics / Spinner Summary Log -->
+                <div class="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6 shadow-xl backdrop-blur-md relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="heading-font text-md font-semibold text-slate-200 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-line text-indigo-400 text-sm"></i> Stats & History
+                        </h2>
+                        <span id="spin-count-badge" class="text-xs bg-indigo-500/10 text-indigo-300 font-medium px-2 py-0.5 rounded-full border border-indigo-500/20">0 Spins</span>
+                    </div>
+
+                    <!-- Stat Counters -->
+                    <div class="grid grid-cols-2 gap-3 mb-5">
+                        <div class="bg-slate-950/50 rounded-xl p-3 border border-slate-800/40">
+                            <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Top Prize Won</div>
+                            <div id="stat-most-won" class="text-xs font-bold text-slate-300 mt-1 truncate">-</div>
+                        </div>
+                        <div class="bg-slate-950/50 rounded-xl p-3 border border-slate-800/40">
+                            <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Engine Status</div>
+                            <div class="text-xs font-bold text-emerald-400 mt-1 flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Ready
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Spin History List -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2.5">
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Session Logs</span>
+                            <button id="clear-logs-btn" class="text-[10px] text-slate-500 hover:text-rose-400 transition-colors font-medium">Clear All</button>
+                        </div>
+                        <div class="space-y-2 max-h-[160px] overflow-y-auto pr-1" id="history-container">
+                            <!-- Empty State -->
+                            <div id="history-empty-state" class="text-center py-6 text-slate-600 text-xs flex flex-col items-center gap-2">
+                                <i class="fa-solid fa-clock-rotate-left text-lg opacity-40"></i>
+                                <span>No previous spin logs.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simplified Flat footer badge -->
+                <div class="bg-slate-900/30 border border-slate-800/40 rounded-xl p-4 flex items-center justify-between">
+                    <span class="text-[10px] text-slate-500">Pure 2D Rendering Engine</span>
+                    <span class="text-[10px] text-slate-600">v2.0.0-flat</span>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- WINNER MODAL -->
+    <div id="winner-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-8 shadow-2xl relative overflow-hidden transform scale-95 transition-all duration-300" id="winner-modal-content">
+            
+            <div class="text-center space-y-6 relative z-10">
+                <!-- Modal Trophy Indicator Icon -->
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-indigo-500/10 text-indigo-400 scale-110 relative mb-2">
+                    <i class="fa-solid fa-gift text-2xl"></i>
+                </div>
+
+                <!-- Celebratory Header Titles -->
+                <div class="space-y-1">
+                    <p class="text-[11px] font-bold text-indigo-400 uppercase tracking-widest">Congratulations!</p>
+                    <h2 class="heading-font text-2xl font-black text-white leading-tight">YOU WON!</h2>
+                </div>
+
+                <!-- Prize Box Showcase panel -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl py-5 px-6 shadow-inner relative">
+                    <span class="text-xs text-slate-500 uppercase tracking-wider block mb-1">Your Reward</span>
+                    <div id="winner-prize-text" class="text-xl sm:text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-200 via-white to-emerald-200 drop-shadow-sm truncate">
+                        -
+                    </div>
+                </div>
+
+                <p class="text-xs text-slate-400 leading-relaxed px-4">
+                    The wheel has stopped! Try spinning again to keep testing your luck.
+                </p>
+
+                <!-- Action Button inside modal -->
+                <button id="close-modal-btn" class="w-full py-3 px-6 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-bold text-sm tracking-wider text-white transition-colors">
+                    SPIN AGAIN
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- INFO/HOW-TO MODAL -->
+    <div id="info-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl relative overflow-hidden transform scale-95 transition-all duration-300" id="info-modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="heading-font text-md font-bold text-slate-200 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-question text-indigo-400"></i> About the Spinner
+                </h3>
+                <button id="close-info-btn" class="text-slate-500 hover:text-white transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+                <p>This is a custom-built 2D Flat design lucky draw wheel featuring 4 distinct segments. It uses standard HTML5 Canvas rendering for performance and responsiveness.</p>
+                <div class="space-y-2">
+                    <h4 class="font-semibold text-slate-200 text-xs uppercase tracking-wider text-indigo-400">Features:</h4>
+                    <ul class="list-disc pl-5 space-y-1 text-xs text-slate-400">
+                        <li>Instant live custom prize editing.</li>
+                        <li>Organic deceleration physics and kinetic spin curves.</li>
+                        <li>Sound effects generated dynamically using standard Web Audio.</li>
+                        <li>Session statistics tracker.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Web Toast notification container -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2"></div>
+
+    <!-- Simple Page Footer -->
+    <footer class="w-full border-t border-slate-900/50 bg-slate-950/20 py-4 px-6 text-center text-[11px] text-slate-500">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div>
+                &copy; 2026 Lucky Draw 2D. All Rights Reserved.
+            </div>
+            <div class="flex items-center space-x-3">
+                <a href="#" class="hover:text-slate-400 transition-colors">Privacy</a>
+                <span class="text-slate-800">&bull;</span>
+                <a href="#" class="hover:text-slate-400 transition-colors">Terms</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Default prize lists
+        const DEFAULT_PRIZES = [
+            "Grand Prize 🎉",
+            "Free Coffee ☕",
+            "$10 Voucher 💵",
+            "Try Again! 🍀"
+        ];
+
+        // State Store
+        const state = {
+            prizes: [...DEFAULT_PRIZES],
+            spinHistory: [],
+            isSpinning: false,
+            soundMuted: false,
+            totalSpins: 0,
+            
+            // Physics-based Angle states
+            currentAngle: 0, 
+            angularVelocity: 0,
+            friction: 0.982, // Smooth decay factor
+            minVelocity: 0.001,
+            
+            // Audio context configuration
+            audioCtx: null
+        };
+
+        // UI Canvas References
+        const canvas = document.getElementById('wheel-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Render configuration styles (Modern Flat colors)
+        const colors = [
+            { bg: '#f43f5e', text: '#ffffff', stroke: '#e11d48' }, // Rose
+            { bg: '#6366f1', text: '#ffffff', stroke: '#4f46e5' }, // Indigo
+            { bg: '#10b981', text: '#ffffff', stroke: '#059669' }, // Emerald
+            { bg: '#f59e0b', text: '#1e293b', stroke: '#d97706' }  // Amber
+        ];
+
+        // Setup Responsive Canvas dimensions
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            const containerWidth = container.clientWidth;
+            let designSize = 360;
+            if (window.innerWidth < 640) {
+                designSize = Math.min(280, containerWidth - 30);
+            } else {
+                designSize = 360;
+            }
+            canvas.width = designSize;
+            canvas.height = designSize;
+            drawWheel();
+        }
+
+        // Calculate which slice is currently pointing straight up at the top pointer (270 degrees)
+        function getCurrentSliceIndex() {
+            const pointerBaseAngle = 1.5 * Math.PI;
+            let relativeAngle = (pointerBaseAngle - state.currentAngle) % (2 * Math.PI);
+            
+            if (relativeAngle < 0) {
+                relativeAngle += (2 * Math.PI);
+            }
+
+            const numSlices = 4;
+            const sliceSize = (2 * Math.PI) / numSlices;
+            
+            let currentIdx = Math.floor(relativeAngle / sliceSize);
+            return (currentIdx % numSlices + numSlices) % numSlices;
+        }
+
+        // Dynamically paint the pointer indicator needle to match the color of the active slice
+        function updatePointerColor() {
+            const currentIdx = getCurrentSliceIndex();
+            const palette = colors[currentIdx % colors.length];
+            const needle = document.getElementById('pointer-needle');
+            if (needle) {
+                needle.style.backgroundColor = palette.bg;
+                needle.style.filter = `drop-shadow(0 2px 6px ${palette.bg}80)`;
+            }
+        }
+
+        // Draw dynamic wheel state using flat 2D Canvas Context
+        function drawWheel() {
+            const size = canvas.width;
+            const center = size / 2;
+            const radius = center - 12; // Safety padding
+
+            ctx.clearRect(0, 0, size, size);
+
+            // Update arrow needle color synchronously
+            updatePointerColor();
+
+            const numSlices = 4;
+            const sliceAngle = (2 * Math.PI) / numSlices;
+
+            // Step 1: Draw clean outer flat boundary border
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(center, center, radius + 2, 0, 2 * Math.PI);
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.restore();
+
+            // Step 2: Draw the 4 colorful flat prize wedge segments
+            for (let i = 0; i < numSlices; i++) {
+                const angleStart = state.currentAngle + (i * sliceAngle);
+                const angleEnd = angleStart + sliceAngle;
+                const colorPalette = colors[i % colors.length];
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(center, center);
+                ctx.arc(center, center, radius, angleStart, angleEnd);
+                ctx.closePath();
+
+                // Segment flat background
+                ctx.fillStyle = colorPalette.bg;
+                ctx.fill();
+
+                // Clean flat divider line
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#1e293b';
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Step 3: Draw Segment Label texts & Emojis
+            for (let i = 0; i < numSlices; i++) {
+                const angleStart = state.currentAngle + (i * sliceAngle);
+                const textAngle = angleStart + (sliceAngle / 2);
+                const colorPalette = colors[i % colors.length];
+
+                ctx.save();
+                ctx.translate(center, center);
+                ctx.rotate(textAngle);
+
+                // Configure Font Sizes dynamically based on Canvas scale
+                const fontPixels = Math.round(size * 0.042);
+                ctx.font = `bold ${fontPixels}px 'Inter', system-ui, sans-serif`;
+                ctx.fillStyle = colorPalette.text;
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+
+                let text = state.prizes[i] || "";
+                if (text.length > 20) {
+                    text = text.substring(0, 18) + "...";
+                }
+
+                // Render prize text offset towards the outer boundary
+                const textOffset = radius * 0.85;
+                ctx.fillText(text, textOffset, 0);
+                ctx.restore();
+            }
+
+            // Step 4: Draw flat divider pins
+            for (let i = 0; i < numSlices; i++) {
+                const pinAngle = state.currentAngle + (i * sliceAngle);
+                const px = center + (radius - 2) * Math.cos(pinAngle);
+                const py = center + (radius - 2) * Math.sin(pinAngle);
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(px, py, 4, 0, 2 * Math.PI);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Initialize synthesized sound effects via standard browser audio
+        function setupAudioContext() {
+            if (!state.audioCtx) {
+                state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (state.audioCtx.state === 'suspended') {
+                state.audioCtx.resume();
+            }
+        }
+
+        // Generate synthetic click / pluck sound (simulating pointer ticking past pins)
+        function playTickSound() {
+            if (state.soundMuted) return;
+            try {
+                setupAudioContext();
+                const ctxAudio = state.audioCtx;
+                
+                const osc = ctxAudio.createOscillator();
+                const gain = ctxAudio.createGain();
+                
+                osc.connect(gain);
+                gain.connect(ctxAudio.destination);
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(380, ctxAudio.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(80, ctxAudio.currentTime + 0.06);
+
+                gain.gain.setValueAtTime(0.06, ctxAudio.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctxAudio.currentTime + 0.06);
+
+                osc.start();
+                osc.stop(ctxAudio.currentTime + 0.07);
+            } catch (err) {
+                console.warn('Audio Context interaction blocked until user interaction', err);
+            }
+        }
+
+        // Custom chime node for winning modal launch
+        function playWinFanfare() {
+            if (state.soundMuted) return;
+            try {
+                setupAudioContext();
+                const ctxAudio = state.audioCtx;
+                const now = ctxAudio.currentTime;
+                const notes = [293.66, 349.23, 440.00, 587.33]; // D Major Chord
+                
+                notes.forEach((freq, idx) => {
+                    const osc = ctxAudio.createOscillator();
+                    const gain = ctxAudio.createGain();
+                    
+                    osc.connect(gain);
+                    gain.connect(ctxAudio.destination);
+                    
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + (idx * 0.07));
+                    
+                    gain.gain.setValueAtTime(0.06, now + (idx * 0.07));
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + (idx * 0.07) + 0.5);
+                    
+                    osc.start(now + (idx * 0.07));
+                    osc.stop(now + (idx * 0.07) + 0.6);
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        let lastIndexedPinPassed = -1;
+
+        // Physics frame engine updater
+        function updatePhysics() {
+            if (!state.isSpinning) return;
+
+            state.angularVelocity *= state.friction;
+            state.currentAngle += state.angularVelocity;
+            state.currentAngle = state.currentAngle % (2 * Math.PI);
+
+            // Simple tick checks
+            const sliceSize = Math.PI / 2;
+            const pointerAngleFromTop = (1.5 * Math.PI - state.currentAngle) % (2 * Math.PI);
+            const correctedAngle = pointerAngleFromTop < 0 ? pointerAngleFromTop + (2 * Math.PI) : pointerAngleFromTop;
+            const rawPinPassedIdx = Math.floor(correctedAngle / sliceSize);
+
+            if (rawPinPassedIdx !== lastIndexedPinPassed) {
+                playTickSound();
+                lastIndexedPinPassed = rawPinPassedIdx;
+            }
+
+            if (state.angularVelocity < state.minVelocity) {
+                state.isSpinning = false;
+                state.angularVelocity = 0;
+                resolveSpinnerOutcome();
+            }
+
+            drawWheel();
+
+            if (state.isSpinning) {
+                requestAnimationFrame(updatePhysics);
+            }
+        }
+
+        function triggerSpin() {
+            if (state.isSpinning) return;
+            
+            closeWinnerModal();
+            setupAudioContext();
+
+            state.isSpinning = true;
+            
+            // Unbiased dynamic velocity initiation
+            state.angularVelocity = 0.35 + (Math.random() * 0.22);
+
+            document.getElementById('spin-btn').disabled = true;
+            document.getElementById('spin-btn').classList.add('opacity-40', 'cursor-not-allowed');
+            document.getElementById('wheel-canvas').classList.add('spinning');
+            
+            updatePhysics();
+        }
+
+        function resolveSpinnerOutcome() {
+            const winningIdx = getCurrentSliceIndex();
+
+            const finalPrize = state.prizes[winningIdx] || "Mystery Reward";
+
+            state.totalSpins += 1;
+            document.getElementById('spin-count-badge').textContent = `${state.totalSpins} ${state.totalSpins === 1 ? 'Spin' : 'Spins'}`;
+            
+            logSpinOutcome(finalPrize);
+
+            document.getElementById('spin-btn').disabled = false;
+            document.getElementById('spin-btn').classList.remove('opacity-40', 'cursor-not-allowed');
+            document.getElementById('wheel-canvas').classList.remove('spinning');
+
+            launchWinnerModal(finalPrize);
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `flex items-center gap-3 py-2.5 px-4 bg-slate-900 border border-slate-800 text-slate-100 text-xs rounded-xl shadow-xl transition-all duration-300 transform translate-y-2 opacity-0`;
+            
+            const icon = type === 'success' 
+                ? '<i class="fa-solid fa-circle-check text-emerald-400"></i>' 
+                : '<i class="fa-solid fa-bell text-indigo-400"></i>';
+
+            toast.innerHTML = `${icon} <span class="flex-grow">${message}</span>`;
+
+            const container = document.getElementById('toast-container');
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => { toast.remove(); }, 300);
+            }, 2500);
+        }
+
+        function launchWinnerModal(winningLabel) {
+            document.getElementById('winner-prize-text').textContent = winningLabel;
+            
+            const modal = document.getElementById('winner-modal');
+            const content = document.getElementById('winner-modal-content');
+            
+            modal.classList.remove('pointer-events-none', 'opacity-0');
+            content.classList.remove('scale-95');
+            content.classList.add('scale-100');
+
+            playWinFanfare();
+
+            try {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.65 },
+                    colors: ['#6366f1', '#10b981', '#f59e0b', '#f43f5e']
+                });
+            } catch (err) {
+                console.log('Confetti setup deferred', err);
+            }
+        }
+
+        function closeWinnerModal() {
+            const modal = document.getElementById('winner-modal');
+            const content = document.getElementById('winner-modal-content');
+            
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-95');
+        }
+
+        function logSpinOutcome(prizeName) {
+            state.spinHistory.unshift({
+                id: Date.now(),
+                prize: prizeName,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            });
+
+            renderLogs();
+            calculateTopWon();
+        }
+
+        function calculateTopWon() {
+            if (state.spinHistory.length === 0) {
+                document.getElementById('stat-most-won').textContent = "-";
+                return;
+            }
+
+            const countMap = {};
+            state.spinHistory.forEach(item => {
+                countMap[item.prize] = (countMap[item.prize] || 0) + 1;
+            });
+
+            let topPrize = "";
+            let maxCount = 0;
+
+            for (const key in countMap) {
+                if (countMap[key] > maxCount) {
+                    maxCount = countMap[key];
+                    topPrize = key;
+                }
+            }
+
+            document.getElementById('stat-most-won').textContent = topPrize;
+        }
+
+        function renderLogs() {
+            const container = document.getElementById('history-container');
+            const emptyState = document.getElementById('history-empty-state');
+
+            if (state.spinHistory.length === 0) {
+                emptyState.style.display = 'flex';
+                const items = container.querySelectorAll('.history-item');
+                items.forEach(el => el.remove());
+                return;
+            }
+
+            emptyState.style.display = 'none';
+
+            const renderedHTML = state.spinHistory.map(item => `
+                <div class="history-item flex items-center justify-between py-2 px-3 bg-slate-950/40 hover:bg-slate-950 border border-slate-800/40 rounded-xl text-xs transition-colors">
+                    <span class="font-medium text-slate-300 truncate max-w-[150px]">${item.prize}</span>
+                    <span class="text-[10px] text-indigo-400 font-mono">${item.timestamp}</span>
+                </div>
+            `).join('');
+
+            container.innerHTML = `<div id="history-empty-state" class="hidden"></div>` + renderedHTML;
+        }
+
+        function initInputs() {
+            const inputElements = document.querySelectorAll('.prize-input');
+            inputElements.forEach((el, index) => {
+                el.addEventListener('input', (event) => {
+                    const sanitizedText = event.target.value.trim() || `Slice ${String.fromCharCode(65 + index)}`;
+                    state.prizes[index] = sanitizedText;
+                    drawWheel();
+                });
+            });
+        }
+
+        function populateInputs() {
+            state.prizes.forEach((prizeText, index) => {
+                const el = document.getElementById(`prize-${index}`);
+                if (el) el.value = prizeText;
+            });
+            drawWheel();
+        }
+
+        function setupEventListeners() {
+            document.getElementById('spin-btn').addEventListener('click', triggerSpin);
+            canvas.addEventListener('click', triggerSpin);
+
+            document.getElementById('close-modal-btn').addEventListener('click', closeWinnerModal);
+            document.getElementById('winner-modal').addEventListener('click', (e) => {
+                if (e.target === document.getElementById('winner-modal')) {
+                    closeWinnerModal();
+                }
+            });
+
+            document.getElementById('info-btn').addEventListener('click', () => {
+                const modal = document.getElementById('info-modal');
+                const content = document.getElementById('info-modal-content');
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+            });
+
+            const hideInfoModal = () => {
+                const modal = document.getElementById('info-modal');
+                const content = document.getElementById('info-modal-content');
+                modal.classList.add('opacity-0', 'pointer-events-none');
+                content.classList.remove('scale-100');
+                content.classList.add('scale-95');
+            };
+
+            document.getElementById('close-info-btn').addEventListener('click', hideInfoModal);
+            document.getElementById('info-modal').addEventListener('click', (e) => {
+                if (e.target === document.getElementById('info-modal')) {
+                    hideInfoModal();
+                }
+            });
+
+            document.getElementById('mute-btn').addEventListener('click', () => {
+                state.soundMuted = !state.soundMuted;
+                const icon = document.getElementById('mute-icon');
+                if (state.soundMuted) {
+                    icon.className = "fa-solid fa-volume-xmark text-sm w-4 text-center text-rose-500";
+                    showToast("Wheel muted", "warning");
+                } else {
+                    icon.className = "fa-solid fa-volume-high text-sm w-4 text-center text-slate-400";
+                    showToast("Wheel sound enabled", "success");
+                    setupAudioContext();
+                }
+            });
+
+            document.getElementById('reset-defaults-btn').addEventListener('click', () => {
+                state.prizes = [...DEFAULT_PRIZES];
+                populateInputs();
+                showToast("Prizes restored to default setup");
+            });
+
+            document.getElementById('clear-logs-btn').addEventListener('click', () => {
+                state.spinHistory = [];
+                renderLogs();
+                calculateTopWon();
+                showToast("Logs cleared");
+            });
+
+            window.addEventListener('resize', resizeCanvas);
+        }
+
+        // On window load complete, spin up state machine
+        window.onload = function() {
+            resizeCanvas();
+            initInputs();
+            setupEventListeners();
+            populateInputs();
+        };
+    </script>
+</body>
+</html>
